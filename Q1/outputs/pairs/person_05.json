@@ -1,0 +1,18 @@
+{
+    "person_image": "person_05.png",
+    "garment_image": "garment_05.jpg",
+    "garment_attributes": {
+        "type": "t-shirt",
+        "sleeve_length": "short",
+        "neckline": "round",
+        "primary_color": "white",
+        "pattern": "floral"
+    },
+    "person_attributes": {
+        "pose_category": "front-facing",
+        "upper_body_visible": true,
+        "lower_body_visible": true
+    },
+    "model_used": "MiniCPM-V-2.6",
+    "confidence_notes": "The garment is identified as a t-shirt with short sleeves and a round neckline, featuring a vibrant floral print on the front."
+}

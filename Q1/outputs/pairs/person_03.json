@@ -1,0 +1,18 @@
+{
+    "person_image": "person_03.png",
+    "garment_image": "garment_03.jpg",
+    "garment_attributes": {
+        "type": "tank top",
+        "sleeve_length": "sleeveless",
+        "neckline": "square",
+        "primary_color": "yellow",
+        "pattern": "solid"
+    },
+    "person_attributes": {
+        "pose_category": "front-facing",
+        "upper_body_visible": true,
+        "lower_body_visible": true
+    },
+    "model_used": "MiniCPM-V-2.6",
+    "confidence_notes": "The garment is identified as a tank top based on its sleeveless design and the presence of shoulder straps. The square neckline further supports this classification."
+}

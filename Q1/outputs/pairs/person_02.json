@@ -1,0 +1,18 @@
+{
+    "person_image": "person_02.png",
+    "garment_image": "garment_02.jpg",
+    "garment_attributes": {
+        "type": "blouse",
+        "sleeve_length": "long",
+        "neckline": "collar",
+        "primary_color": "black",
+        "pattern": "floral"
+    },
+    "person_attributes": {
+        "pose_category": "front-facing",
+        "upper_body_visible": true,
+        "lower_body_visible": true
+    },
+    "model_used": "MiniCPM-V-2.6",
+    "confidence_notes": "The garment is confidently identified as a blouse due to its long sleeves and collar, which are characteristic features of this type of clothing."
+}

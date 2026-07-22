@@ -1,0 +1,18 @@
+{
+    "person_image": "person_01.png",
+    "garment_image": "garment_01.jpg",
+    "garment_attributes": {
+        "type": "t-shirt",
+        "sleeve_length": "short",
+        "neckline": "crew",
+        "primary_color": "light purple",
+        "pattern": "solid"
+    },
+    "person_attributes": {
+        "pose_category": "front-facing",
+        "upper_body_visible": true,
+        "lower_body_visible": true
+    },
+    "model_used": "MiniCPM-V-2.6",
+    "confidence_notes": "The garment appears to be a short-sleeved crew neck t-shirt with a solid light purple color and dark purple sleeves."
+}

@@ -1,0 +1,18 @@
+{
+    "person_image": "person_04.png",
+    "garment_image": "garment_04.jpg",
+    "garment_attributes": {
+        "type": "t-shirt",
+        "sleeve_length": "short",
+        "neckline": "crew",
+        "primary_color": "black",
+        "pattern": "graphic print"
+    },
+    "person_attributes": {
+        "pose_category": "front-facing",
+        "upper_body_visible": true,
+        "lower_body_visible": true
+    },
+    "model_used": "MiniCPM-V-2.6",
+    "confidence_notes": "The garment is a black t-shirt featuring a graphic print of a woman's face with the text 'I DON'T CARE' above it. The sleeve length is short, and the neckline is crew."
+}
