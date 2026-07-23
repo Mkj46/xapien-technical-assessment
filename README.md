@@ -1,40 +1,65 @@
-# Xapien Innovatus - Technical Assessment
+# Xapien Innovatus - Software Engineering Intern Technical Assessment
 
 **Candidate:** Madhavkrishna
 
-## Overview
+---
+
+# Overview
 
 This repository contains my solutions for the Xapien Innovatus Software Engineering Intern Technical Assessment.
 
-## Folder Structure
+## Repository Structure
 
 ```
 Q1/
 Q2/
 Q3/
+requirements.txt
+README.md
 ```
 
 ---
 
-# Q1 – Image Captioning
+# Models Used
 
-### Model
-- MiniCPM-V-2.6
+| Question | Model |
+|----------|-------|
+| Q1 | MiniCPM-V-2.6 |
+| Q2 | CatVTON AutoMasker |
+| Q3 | CatVTON |
 
-### Language
-- Python
+---
 
-### Framework
-- PyTorch + Transformers
+# Q1 – Garment & Body Understanding
 
-### Run
+## Model
+
+MiniCPM-V-2.6 (Apache 2.0)
+
+## Why MiniCPM-V-2.6?
+
+MiniCPM-V-2.6 provides strong vision-language understanding while remaining lightweight enough to run on consumer GPUs. It accurately extracts garment attributes and person pose information required for this assignment.
+
+## Features
+
+- Garment type detection
+- Sleeve length
+- Neckline
+- Primary color
+- Pattern
+- Person pose classification
+- Upper/lower body visibility
+
+## Run
 
 ```bash
 cd Q1
 python q1.py
 ```
 
-### Output
+## Outputs
+
+Generated JSON outputs are available in:
 
 ```
 Q1/outputs/
@@ -42,90 +67,142 @@ Q1/outputs/
 
 ---
 
-# Q2 – Garment Segmentation & Mask Generation
+# Q2 – Human Parsing & Garment Segmentation
 
-### Model
-- CatVTON AutoMasker
+## Model
 
-### Language
-- Python
+CatVTON AutoMasker
 
-### Description
+## Description
 
-This module preprocesses the input images by generating:
+The preprocessing pipeline generates:
 
-- Agnostic masks
 - Human parsing maps
+- Agnostic person images
+- Garment masks
 - Segmented garment images
 
-These outputs are used as inputs for the virtual try-on pipeline in Q3.
+These outputs are used as preprocessing inputs for the virtual try-on model in Q3.
 
-### Run
+## Edge Cases Covered
+
+- Hair over shoulders
+- Crossed arms
+- Sleeveless garments
+- Side pose
+- Seated pose
+- No-person input
+
+## Run
 
 ```bash
 cd Q2
 python q2.py
 ```
 
-### Output
+## Outputs
 
 ```
-Q2/outputs/
+Q2/output/
 ```
 
 ---
 
-# Q3 – Virtual Try-On
+# Q3 – End-to-End Virtual Try-On
 
-### Model
-- CatVTON
+## Model
 
-### Language
-- Python
+CatVTON
 
-### Description
+## Description
 
-The agnostic masks generated in Q2 are reused to perform virtual try-on using the CatVTON model.
+The agnostic masks generated in Q2 were reused as preprocessing inputs for CatVTON.
 
-### Dataset Structure
+The prepared dataset consists of:
 
-```
-Q3/dataset/vitonhd/
-├── test/
-│   ├── image/
-│   ├── cloth/
-│   └── agnostic-mask/
-└── test_pairs_unpaired.txt
-```
+- Person images
+- Garment images
+- Agnostic masks
 
-### Run
+CatVTON was then used to generate the final virtual try-on results.
+
+## Run
 
 ```bash
-python CatVTON/inference.py \
-    --dataset_name vitonhd \
-    --data_root_path Q3/dataset/vitonhd \
-    --output_dir Q3/outputs \
-    --batch_size 5
+python Q3/q3.py
 ```
 
-### Output
+## Output
 
 ```
 Q3/outputs/vitonhd-512/unpaired/
 ```
 
-### Note
+---
 
-The original CatVTON implementation assumed person images had a `.jpg` extension when locating agnostic masks. Since the provided dataset used `.png` images, the mask path generation was updated to correctly support `.png` files.
+# GPU / Memory Constraints
+
+The CatVTON model was selected because it is lightweight compared to other open-source virtual try-on models and can run on limited hardware.
+
+During implementation, the following issue was encountered:
+
+- The original CatVTON inference script assumed person images used the `.jpg` extension while locating agnostic masks.
+- The provided dataset contained `.png` images.
+- This caused a mask loading error during inference.
+
+### Workaround
+
+The inference script was updated to generate mask filenames using:
+
+```python
+os.path.splitext(person_img)[0] + "_mask.png"
+```
+
+This modification correctly supports `.png` images and allowed successful inference on all five image pairs.
 
 ---
 
-## Technologies Used
+# Results
+
+Successfully generated virtual try-on outputs for all five person-garment pairs.
+
+Outputs are available in:
+
+```
+Q3/outputs/vitonhd-512/unpaired/
+```
+
+---
+
+# Technologies Used
 
 - Python
 - PyTorch
 - Transformers
 - Diffusers
 - Hugging Face
+- Pillow
+- OpenCV
 - CatVTON
 - MiniCPM-V-2.6
+
+---
+
+# Model Licenses
+
+| Model | License |
+|---------|----------|
+| MiniCPM-V-2.6 | Apache 2.0 |
+| CatVTON | Non-commercial Research License |
+
+---
+
+# Repository
+
+This repository contains:
+
+- Q1 implementation
+- Q2 preprocessing pipeline
+- Q3 inference pipeline
+- Generated outputs
+- Documentation
