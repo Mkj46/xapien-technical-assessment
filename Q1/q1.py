@@ -40,21 +40,30 @@ def analyze_image(image, prompt):
 
 MODEL_NAME = "openbmb/MiniCPM-V-2_6"
 
-print("Loading tokenizer...")
+model = None
+tokenizer = None
 
-tokenizer = AutoTokenizer.from_pretrained(
-    MODEL_NAME,
-    trust_remote_code=True
-)
 
-print("Loading model...")
+def load_model():
+    global model, tokenizer
 
-model = AutoModel.from_pretrained(
-    MODEL_NAME,
-    trust_remote_code=True,
-    torch_dtype=torch.float16,
-    device_map="cuda"
-).eval()
+    if model is None:
+        print("Loading tokenizer...")
+
+        tokenizer = AutoTokenizer.from_pretrained(
+            MODEL_NAME,
+            trust_remote_code=True
+        )
+
+        print("Loading model...")
+
+        model = AutoModel.from_pretrained(
+            MODEL_NAME,
+            trust_remote_code=True,
+            torch_dtype=torch.float16
+        ).eval()
+
+        print("✅ Model Loaded Successfully")
 
 print("✅ Model Loaded Successfully")
 
@@ -163,80 +172,106 @@ confidence_notes should contain one short sentence explaining any uncertainty if
 Return ONLY JSON.
 """
 
-# --------------------------------------------------
-# Process Test Pairs
-# --------------------------------------------------
+def analyze_uploaded_images(person_image_path, garment_image_path):
+    load_model()
+    model.to("cuda")
+    torch.cuda.empty_cache()
 
-print("\nProcessing Test Pairs...\n")
-
-person_images = sorted(PERSON_DIR.glob("*"))
-garment_images = sorted(GARMENT_DIR.glob("*"))
-
-for person_path, garment_path in zip(person_images, garment_images):
-
-    print(f"{person_path.name}  <-->  {garment_path.name}")
-
-    person_image = Image.open(person_path).convert("RGB")
-    garment_image = Image.open(garment_path).convert("RGB")
+    person_image = Image.open(person_image_path).convert("RGB")
+    garment_image = Image.open(garment_image_path).convert("RGB")
 
     person_attributes = analyze_image(person_image, person_prompt)
-
     garment_attributes = analyze_image(garment_image, garment_prompt)
 
     confidence_notes = garment_attributes.pop(
         "confidence_notes",
         "No significant uncertainty."
     )
+    model.to("cpu")
 
-    output = {
-        "person_image": person_path.name,
-        "garment_image": garment_path.name,
+    import gc
+
+    gc.collect()
+    torch.cuda.empty_cache()
+
+    return {
         "garment_attributes": garment_attributes,
         "person_attributes": person_attributes,
-        "model_used": "MiniCPM-V-2.6",
-        "confidence_notes": confidence_notes
+        "confidence_notes": confidence_notes,
     }
 
-    output_file = PAIR_OUTPUT_DIR / f"{person_path.stem}.json"
+if __name__ == "__main__":
 
-    with open(output_file, "w") as f:
-        json.dump(output, f, indent=4)
+    print("\nProcessing Test Pairs...\n")
 
-    print(f"Saved -> {output_file}")
+    person_images = sorted(PERSON_DIR.glob("*"))
+    garment_images = sorted(GARMENT_DIR.glob("*"))
 
-# --------------------------------------------------
-# Process Edge Cases
-# --------------------------------------------------
+    for person_path, garment_path in zip(person_images, garment_images):
 
-print("\nProcessing Edge Cases...\n")
+        print(f"{person_path.name}  <-->  {garment_path.name}")
 
-edge_images = [
-    "person_side_pose.jpg",
-    "person_seated.jpg",
-    "person_crossed_arms.jpg"
-]
+        person_image = Image.open(person_path).convert("RGB")
+        garment_image = Image.open(garment_path).convert("RGB")
 
-for image_name in edge_images:
+        person_attributes = analyze_image(person_image, person_prompt)
 
-    image_path = EDGE_CASE_DIR / image_name
+        garment_attributes = analyze_image(garment_image, garment_prompt)
 
-    print(image_name)
+        confidence_notes = garment_attributes.pop(
+            "confidence_notes",
+            "No significant uncertainty."
+        )
 
-    image = Image.open(image_path).convert("RGB")
+        output = {
+            "person_image": person_path.name,
+            "garment_image": garment_path.name,
+            "garment_attributes": garment_attributes,
+            "person_attributes": person_attributes,
+            "model_used": "MiniCPM-V-2.6",
+            "confidence_notes": confidence_notes
+        }
 
-    person_attributes = analyze_image(image, person_prompt)
+        output_file = PAIR_OUTPUT_DIR / f"{person_path.stem}.json"
 
-    output = {
-        "person_image": image_name,
-        "person_attributes": person_attributes,
-        "model_used": "MiniCPM-V-2.6"
-    }
+        with open(output_file, "w") as f:
+            json.dump(output, f, indent=4)
 
-    output_file = EDGE_OUTPUT_DIR / f"{image_path.stem}.json"
+        print(f"Saved -> {output_file}")
 
-    with open(output_file, "w") as f:
-        json.dump(output, f, indent=4)
+    # --------------------------------------------------
+    # Process Edge Cases
+    # --------------------------------------------------
 
-    print(f"Saved -> {output_file}")
+    print("\nProcessing Edge Cases...\n")
 
-print("\n✅ All outputs generated successfully!")
+    edge_images = [
+        "person_side_pose.jpg",
+        "person_seated.jpg",
+        "person_crossed_arms.jpg"
+    ]
+
+    for image_name in edge_images:
+
+        image_path = EDGE_CASE_DIR / image_name
+
+        print(image_name)
+
+        image = Image.open(image_path).convert("RGB")
+
+        person_attributes = analyze_image(image, person_prompt)
+
+        output = {
+            "person_image": image_name,
+            "person_attributes": person_attributes,
+            "model_used": "MiniCPM-V-2.6"
+        }
+
+        output_file = EDGE_OUTPUT_DIR / f"{image_path.stem}.json"
+
+        with open(output_file, "w") as f:
+            json.dump(output, f, indent=4)
+
+        print(f"Saved -> {output_file}")
+
+    print("\n✅ All outputs generated successfully!")

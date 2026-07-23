@@ -1,208 +1,240 @@
-# Xapien Innovatus - Software Engineering Intern Technical Assessment
+# Virtual Try-On Assessment - Submission
 
-**Candidate:** Madhavkrishna
-
----
-
-# Overview
-
-This repository contains my solutions for the Xapien Innovatus Software Engineering Intern Technical Assessment.
-
-## Repository Structure
-
-```
-Q1/
-Q2/
-Q3/
-requirements.txt
-README.md
-```
+**Candidate name:** Madhav  
+**Email:** madhav46krishna@gmail.com 
+**Date:** 23 July 2026  
+**GitHub repo link:** https://github.com/Mkj46/xapien-technical-assessment
+**Demo video link (max 5 min):** Add your demo video link here  
+**Colab notebook links (if used):** N/A
 
 ---
 
-# Models Used
+# Q1 - Garment & Body Understanding
 
-| Question | Model |
-|----------|-------|
-| Q1 | MiniCPM-V-2.6 |
-| Q2 | CatVTON AutoMasker |
-| Q3 | CatVTON |
+### VLM chosen and why:
+MiniCPM-V-2.6 was chosen as the Vision Language Model because it provides strong multimodal understanding while remaining lightweight enough to run efficiently on a single GPU. It extracts both garment attributes (type, sleeve length, neckline, color, pattern) and person attributes (pose, upper/lower body visibility) required for the virtual try-on pipeline.
 
----
-
-# Q1 – Garment & Body Understanding
-
-## Model
-
-MiniCPM-V-2.6 (Apache 2.0)
-
-## Why MiniCPM-V-2.6?
-
-MiniCPM-V-2.6 provides strong vision-language understanding while remaining lightweight enough to run on consumer GPUs. It accurately extracts garment attributes and person pose information required for this assignment.
-
-## Features
-
-- Garment type detection
-- Sleeve length
-- Neckline
-- Primary color
-- Pattern
-- Person pose classification
-- Upper/lower body visibility
-
-## Run
+### How to run:
 
 ```bash
-cd Q1
-python q1.py
+python Q1/q1.py
 ```
 
-## Outputs
-
-Generated JSON outputs are available in:
-
-```
-Q1/outputs/
-```
-
----
-
-# Q2 – Human Parsing & Garment Segmentation
-
-## Model
-
-CatVTON AutoMasker
-
-## Description
-
-The preprocessing pipeline generates:
-
-- Human parsing maps
-- Agnostic person images
-- Garment masks
-- Segmented garment images
-
-These outputs are used as preprocessing inputs for the virtual try-on model in Q3.
-
-## Edge Cases Covered
-
-- Hair over shoulders
-- Crossed arms
-- Sleeveless garments
-- Side pose
-- Seated pose
-- No-person input
-
-## Run
+or run the complete pipeline:
 
 ```bash
-cd Q2
-python q2.py
+python Q5/app.py
 ```
 
-## Outputs
+### Known limitations:
 
-```
-Q2/output/
-```
+- Performance depends on image quality.
+- Occluded garments may reduce attribute extraction accuracy.
+- Complex clothing patterns may occasionally be classified incorrectly.
 
 ---
 
-# Q3 – End-to-End Virtual Try-On
+# Q2 - Human Parsing & Segmentation
 
-## Model
+### Models used (parsing / background removal):
 
-CatVTON
+- CatVTON AutoMasker (DensePose + SCHP)
+- rembg for garment background removal
 
-## Description
+### How to run:
 
-The agnostic masks generated in Q2 were reused as preprocessing inputs for CatVTON.
+```bash
+python Q2/q2.py
+```
 
-The prepared dataset consists of:
+### Edge cases handled / failed:
 
-- Person images
-- Garment images
-- Agnostic masks
+Handled:
+- Different clothing colors
+- Various poses
+- Different upper garment styles
 
-CatVTON was then used to generate the final virtual try-on results.
+Limitations:
+- Heavy occlusions
+- Complex backgrounds
+- Loose accessories covering clothing
 
-## Run
+---
+
+# Q3 - End-to-End Try-On
+
+### Try-on model chosen and why:
+
+CatVTON was selected because it provides high-quality virtual try-on while preserving the person's identity and garment details. It integrates well with the generated masks and supports high-resolution image generation.
+
+### Hardware used (GPU, VRAM):
+
+- NVIDIA RTX 4000 SFF Ada
+- 20 GB VRAM
+- CUDA
+- Ubuntu 22.04
+
+### Constraints hit and workarounds:
+
+- Faced GPU out-of-memory errors due to multiple large models loading simultaneously.
+- Implemented lazy loading for MiniCPM and AutoMasker.
+- Reused the same MiniCPM model for both Q1 and Q4.
+- Moved MiniCPM back to CPU after inference to free GPU memory.
+- Executed OpenCLIP on CPU to reduce GPU memory usage.
+
+### How to run:
 
 ```bash
 python Q3/q3.py
 ```
 
-## Output
+or
 
-```
-Q3/outputs/vitonhd-512/unpaired/
-```
-
----
-
-# GPU / Memory Constraints
-
-The CatVTON model was selected because it is lightweight compared to other open-source virtual try-on models and can run on limited hardware.
-
-During implementation, the following issue was encountered:
-
-- The original CatVTON inference script assumed person images used the `.jpg` extension while locating agnostic masks.
-- The provided dataset contained `.png` images.
-- This caused a mask loading error during inference.
-
-### Workaround
-
-The inference script was updated to generate mask filenames using:
-
-```python
-os.path.splitext(person_img)[0] + "_mask.png"
-```
-
-This modification correctly supports `.png` images and allowed successful inference on all five image pairs.
-
----
-
-# Results
-
-Successfully generated virtual try-on outputs for all five person-garment pairs.
-
-Outputs are available in:
-
-```
-Q3/outputs/vitonhd-512/unpaired/
+```bash
+python Q5/app.py
 ```
 
 ---
 
-# Technologies Used
+# Q4 - Automated Quality Evaluation
 
-- Python
-- PyTorch
-- Transformers
-- Diffusers
-- Hugging Face
-- Pillow
-- OpenCV
-- CatVTON
-- MiniCPM-V-2.6
+### Metrics implemented:
+
+- Garment Fidelity using OpenCLIP cosine similarity
+- Identity Preservation using Structural Similarity Index (SSIM)
+- Vision Language Model Judge using MiniCPM-V-2.6
+
+### VLM-as-judge rubric prompt:
+
+```text
+You are evaluating a virtual try-on result.
+
+Score the image on:
+1. Fit realism
+2. Garment fidelity
+3. Texture transfer
+4. Visual artifacts
+
+Return ONLY valid JSON in this format:
+
+{
+    "score": 8,
+    "reason": "Short explanation."
+}
+```
+
+### Results:
+
+Evaluation results are stored in:
+
+```
+Q4/evaluation_template_q4.csv
+```
 
 ---
 
-# Model Licenses
+# Q5 - Web Demo
 
-| Model | License |
-|---------|----------|
-| MiniCPM-V-2.6 | Apache 2.0 |
-| CatVTON | Non-commercial Research License |
+### Framework:
+
+Gradio
+
+### How to launch:
+
+```bash
+python Q5/app.py
+```
+
+### Guardrails implemented:
+
+- Validates that both person and garment images are uploaded.
+- Checks whether CatVTON successfully generated an output image.
+- Displays meaningful error messages for invalid inputs.
+- Provides progress updates for every stage of the pipeline.
 
 ---
 
-# Repository
+# Honest failure log
 
-This repository contains:
+During development, several integration challenges were encountered:
 
-- Q1 implementation
-- Q2 preprocessing pipeline
-- Q3 inference pipeline
-- Generated outputs
-- Documentation
+- Initial Gradio dependency compatibility issues.
+- Hugging Face authentication errors while downloading MiniCPM.
+- Python import path issues across different modules.
+- RGBA image compatibility issues during CatVTON inference.
+- GPU out-of-memory errors caused by loading multiple large models simultaneously.
+- Initially loaded separate MiniCPM models in Q1 and Q4, increasing GPU memory usage.
+- OpenCLIP initially occupied GPU memory unnecessarily.
+
+Solutions implemented:
+
+- Updated package versions for Gradio compatibility.
+- Fixed Hugging Face authentication.
+- Corrected project import paths.
+- Converted images to RGB before inference.
+- Implemented lazy loading for large models.
+- Reused a single MiniCPM model instance between Q1 and Q4.
+- Moved OpenCLIP execution to CPU.
+- Released GPU memory after inference by moving MiniCPM back to CPU.
+- Added progress logging to simplify debugging and improve user feedback during inference.
+
+---
+
+## Project Structure
+
+```
+Q1/
+├── q1.py
+
+Q2/
+├── q2.py
+
+Q3/
+├── q3.py
+
+Q4/
+├── q4.py
+├── evaluation_template_q4.csv
+
+Q5/
+├── app.py
+├── utils.py
+```
+
+---
+
+## Running the Complete Pipeline
+
+1. Activate the virtual environment.
+
+```bash
+source venv/bin/activate
+```
+
+2. Launch the web application.
+
+```bash
+python Q5/app.py
+```
+
+3. Upload:
+- A person image
+- A garment image
+
+4. Click **Run Try-On**.
+
+The application performs:
+
+- Q1: Attribute Extraction
+- Q2: Human Parsing & Garment Segmentation
+- Q3: Virtual Try-On Generation
+- Q4: Automatic Quality Evaluation
+
+The final interface displays:
+
+- Generated try-on image
+- Extracted garment attributes
+- Garment fidelity score
+- Identity preservation score
+- VLM evaluation score
+- Reason generated by the VLM

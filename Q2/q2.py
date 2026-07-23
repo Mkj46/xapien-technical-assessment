@@ -48,154 +48,204 @@ EDGE_AGNOSTIC_DIR.mkdir(parents=True, exist_ok=True)
 # -----------------------------
 print("Downloading/loading CatVTON checkpoints...")
 
-repo_path = snapshot_download(repo_id="zhengchong/CatVTON")
-
-print("Checkpoint location:")
-print(repo_path)
+automasker = None
+repo_path = None
 
 
-# -----------------------------
-# Initialize AutoMasker
-# -----------------------------
-print("Loading AutoMasker...")
+def load_automasker():
+    global automasker, repo_path
 
-automasker = AutoMasker(
-    densepose_ckpt=os.path.join(repo_path, "DensePose"),
-    schp_ckpt=os.path.join(repo_path, "SCHP"),
-    device="cuda",
-)
+    if automasker is None:
+        print("Downloading/loading CatVTON checkpoints...")
 
-print("AutoMasker loaded.\n")
-
-
-# -----------------------------
-# Process ALL images
-# -----------------------------
-images = sorted(PERSON_DIR.glob("*"))
-
-if len(images) == 0:
-    raise Exception("No images found.")
-
-print(f"Found {len(images)} images.\n")
-
-for image_path in images:
-
-    print(f"Processing {image_path.name}")
-
-    try:
-        result = automasker(str(image_path), mask_type="upper")
-
-        # Save garment mask
-        result["mask"].save(
-            MASK_DIR / f"{image_path.stem}_mask.png"
+        repo_path = snapshot_download(
+            repo_id="zhengchong/CatVTON"
         )
 
-        # Save parsing maps
-        result["schp_lip"].save(
-            PARSING_DIR / f"{image_path.stem}_lip.png"
+        print("Checkpoint location:")
+        print(repo_path)
+
+        print("Loading AutoMasker...")
+
+        automasker = AutoMasker(
+            densepose_ckpt=os.path.join(repo_path, "DensePose"),
+            schp_ckpt=os.path.join(repo_path, "SCHP"),
+            device="cuda",
         )
 
-        result["schp_atr"].save(
-            PARSING_DIR / f"{image_path.stem}_atr.png"
-        )
-                # Create agnostic image
-        original = Image.open(image_path).convert("RGB")
+        print("AutoMasker loaded.\n")
 
-        mask = result["mask"].convert("L")
+def preprocess_uploaded_images(person_image_path, garment_image_path):
+    load_automasker()
+    """
+    Preprocess a single uploaded person and garment image.
+    Returns paths to the generated files.
+    """
 
-        agnostic = original.copy()
+    person_image_path = Path(person_image_path)
+    garment_image_path = Path(garment_image_path)
 
-        # Replace the masked clothing region with gray
-        agnostic.paste((128, 128, 128), mask=mask)
+    temp_dir = OUTPUT_DIR / "temp"
+    temp_dir.mkdir(parents=True, exist_ok=True)
 
-        agnostic.save(
-            AGNOSTIC_DIR / f"{image_path.stem}_agnostic.png"
-        )
-        print("✓ Success")
+    # Process person image
+    result = automasker(str(person_image_path), mask_type="upper")
 
-    except Exception as e:
-        print(f"✗ Failed: {e}")
+    mask_path = temp_dir / "mask.png"
+    agnostic_path = temp_dir / "agnostic.png"
 
-print("\nAll images processed successfully.")
+    result["mask"].save(mask_path)
 
-# -----------------------------
-# Process edge case images
-# -----------------------------
-print("\nProcessing edge case images...\n")
+    original = Image.open(person_image_path).convert("RGB")
+    mask = result["mask"].convert("L")
 
-edge_images = sorted(EDGE_DIR.glob("*"))
+    agnostic = original.copy()
+    agnostic.paste((128, 128, 128), mask=mask)
+    agnostic.save(agnostic_path)
 
-for image_path in edge_images:
+    # Segment garment
+    garment = Image.open(garment_image_path).convert("RGBA")
+    segmented = remove(garment)
 
-    if image_path.suffix.lower() not in [".jpg", ".jpeg", ".png"]:
-        continue
+    garment_output = temp_dir / "garment.png"
+    segmented.save(garment_output)
 
-    print(f"Processing {image_path.name}")
+    return {
+        "mask": mask_path,
+        "agnostic": agnostic_path,
+        "garment": garment_output,
+    }
 
-    try:
-        result = automasker(str(image_path), mask_type="upper")
+if __name__ == "__main__":
 
-        # Save garment mask
-        result["mask"].save(
-            EDGE_MASK_DIR / f"{image_path.stem}_mask.png"
-        )
+    # -----------------------------
+    # Process ALL images
+    # -----------------------------
+    images = sorted(PERSON_DIR.glob("*"))
 
-        # Save parsing maps
-        result["schp_lip"].save(
-            EDGE_PARSING_DIR / f"{image_path.stem}_lip.png"
-        )
+    if len(images) == 0:
+        raise Exception("No images found.")
 
-        result["schp_atr"].save(
-            EDGE_PARSING_DIR / f"{image_path.stem}_atr.png"
-        )
+    print(f"Found {len(images)} images.\n")
 
-        # Create agnostic image
-        original = Image.open(image_path).convert("RGB")
-        mask = result["mask"].convert("L")
+    for image_path in images:
 
-        agnostic = original.copy()
-        agnostic.paste((128, 128, 128), mask=mask)
+        print(f"Processing {image_path.name}")
 
-        agnostic.save(
-            EDGE_AGNOSTIC_DIR / f"{image_path.stem}_agnostic.png"
-        )
+        try:
+            result = automasker(str(image_path), mask_type="upper")
 
-        print("✓ Success")
+            # Save garment mask
+            result["mask"].save(
+                MASK_DIR / f"{image_path.stem}_mask.png"
+            )
 
-    except Exception as e:
-        print(f"✗ Failed: {e}")
+            # Save parsing maps
+            result["schp_lip"].save(
+                PARSING_DIR / f"{image_path.stem}_lip.png"
+            )
 
-print("\nFinished processing edge case images.")
+            result["schp_atr"].save(
+                PARSING_DIR / f"{image_path.stem}_atr.png"
+            )
+                    # Create agnostic image
+            original = Image.open(image_path).convert("RGB")
 
-# -----------------------------
-# Segment garment product images
-# -----------------------------
-print("\nSegmenting garment product images...\n")
+            mask = result["mask"].convert("L")
 
-garment_images = sorted(GARMENT_DIR.glob("*"))
+            agnostic = original.copy()
 
-for garment_path in garment_images:
+            # Replace the masked clothing region with gray
+            agnostic.paste((128, 128, 128), mask=mask)
 
-    if garment_path.suffix.lower() not in [".jpg", ".jpeg", ".png"]:
-        continue
+            agnostic.save(
+                AGNOSTIC_DIR / f"{image_path.stem}_agnostic.png"
+            )
+            print("✓ Success")
 
-    print(f"Processing {garment_path.name}")
+        except Exception as e:
+            print(f"✗ Failed: {e}")
 
-    try:
-        image = Image.open(garment_path).convert("RGBA")
+    print("\nAll images processed successfully.")
 
-        segmented = remove(image)
+    # -----------------------------
+    # Process edge case images
+    # -----------------------------
+    print("\nProcessing edge case images...\n")
 
-        output_path = (
-            GARMENT_OUTPUT_DIR /
-            f"{garment_path.stem}.png"
-        )
+    edge_images = sorted(EDGE_DIR.glob("*"))
 
-        segmented.save(output_path)
+    for image_path in edge_images:
 
-        print("✓ Success")
+        if image_path.suffix.lower() not in [".jpg", ".jpeg", ".png"]:
+            continue
 
-    except Exception as e:
-        print(f"✗ Failed: {e}")
+        print(f"Processing {image_path.name}")
 
-print("\nFinished garment segmentation.")
+        try:
+            result = automasker(str(image_path), mask_type="upper")
+
+            # Save garment mask
+            result["mask"].save(
+                EDGE_MASK_DIR / f"{image_path.stem}_mask.png"
+            )
+
+            # Save parsing maps
+            result["schp_lip"].save(
+                EDGE_PARSING_DIR / f"{image_path.stem}_lip.png"
+            )
+
+            result["schp_atr"].save(
+                EDGE_PARSING_DIR / f"{image_path.stem}_atr.png"
+            )
+
+            # Create agnostic image
+            original = Image.open(image_path).convert("RGB")
+            mask = result["mask"].convert("L")
+
+            agnostic = original.copy()
+            agnostic.paste((128, 128, 128), mask=mask)
+
+            agnostic.save(
+                EDGE_AGNOSTIC_DIR / f"{image_path.stem}_agnostic.png"
+            )
+
+            print("✓ Success")
+
+        except Exception as e:
+            print(f"✗ Failed: {e}")
+
+    print("\nFinished processing edge case images.")
+
+    # -----------------------------
+    # Segment garment product images
+    # -----------------------------
+    print("\nSegmenting garment product images...\n")
+
+    garment_images = sorted(GARMENT_DIR.glob("*"))
+
+    for garment_path in garment_images:
+
+        if garment_path.suffix.lower() not in [".jpg", ".jpeg", ".png"]:
+            continue
+
+        print(f"Processing {garment_path.name}")
+
+        try:
+            image = Image.open(garment_path).convert("RGBA")
+
+            segmented = remove(image)
+
+            output_path = (
+                GARMENT_OUTPUT_DIR /
+                f"{garment_path.stem}.png"
+            )
+
+            segmented.save(output_path)
+
+            print("✓ Success")
+
+        except Exception as e:
+            print(f"✗ Failed: {e}")
+
+    print("\nFinished garment segmentation.")
