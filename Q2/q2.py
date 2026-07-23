@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from PIL import Image
 from rembg import remove
-
+import tempfile
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
 CATVTON_DIR = PROJECT_ROOT / "CatVTON"
@@ -81,16 +81,28 @@ def preprocess_uploaded_images(person_image_path, garment_image_path):
     Preprocess a single uploaded person and garment image.
     Returns paths to the generated files.
     """
-
     person_image_path = Path(person_image_path)
     garment_image_path = Path(garment_image_path)
 
+    print("Garment image path:", garment_image_path)
+    print("Garment suffix:", garment_image_path.suffix)
+    
+    print("Person image path:", person_image_path)
+    print("Person suffix:", person_image_path.suffix)
     temp_dir = OUTPUT_DIR / "temp"
     temp_dir.mkdir(parents=True, exist_ok=True)
 
     # Process person image
-    result = automasker(str(person_image_path), mask_type="upper")
 
+
+# Ensure the image has a valid extension for AutoMasker
+    person = Image.open(person_image_path).convert("RGB")
+
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+        person.save(tmp.name)
+        temp_person_path = tmp.name
+
+    result = automasker(temp_person_path, mask_type="upper")
     mask_path = temp_dir / "mask.png"
     agnostic_path = temp_dir / "agnostic.png"
 

@@ -1,240 +1,281 @@
-# Virtual Try-On Assessment - Submission
+# Mini Virtual Try-On Assessment
 
-**Candidate name:** Madhav  
+**Candidate:** Madhavkrishna J
 **Email:** madhav46krishna@gmail.com 
-**Date:** 23 July 2026  
-**GitHub repo link:** https://github.com/Mkj46/xapien-technical-assessment
-**Demo video link (max 5 min):** Add your demo video link here  
-**Colab notebook links (if used):** N/A
+**GitHub:** (https://github.com/Mkj46/xapien-technical-assessment) 
+**Demo Video:(https://drive.google.com/file/d/1lIrsw8CDEHHjRH5ewPZezAoMQOHVI3gT/view?usp=drive_link)
 
 ---
 
-# Q1 - Garment & Body Understanding
+# Project Overview
 
-### VLM chosen and why:
-MiniCPM-V-2.6 was chosen as the Vision Language Model because it provides strong multimodal understanding while remaining lightweight enough to run efficiently on a single GPU. It extracts both garment attributes (type, sleeve length, neckline, color, pattern) and person attributes (pose, upper/lower body visibility) required for the virtual try-on pipeline.
+This project implements an end-to-end virtual try-on pipeline consisting of five tasks:
 
-### How to run:
+- **Q1:** Garment & Person Attribute Extraction
+- **Q2:** Human Parsing & Garment Segmentation
+- **Q3:** Virtual Try-On Generation
+- **Q4:** Automated Evaluation
+- **Q5:** Interactive Gradio Web Application
+
+The system accepts a person image and a garment image, generates a virtual try-on result, and evaluates the generated image using multiple quality metrics.
+
+---
+
+# Project Structure
+
+```
+.
+├── Q1/
+├── Q2/
+├── Q3/
+├── Q4/
+├── Q5/
+├── CatVTON/
+├── requirements.txt
+└── README.md
+```
+
+---
+
+# Installation
+
+Clone the repository.
 
 ```bash
-python Q1/q1.py
+git clone <repository-url>
+cd xapien-assessment
 ```
 
-or run the complete pipeline:
+Create a virtual environment.
 
 ```bash
-python Q5/app.py
-```
-
-### Known limitations:
-
-- Performance depends on image quality.
-- Occluded garments may reduce attribute extraction accuracy.
-- Complex clothing patterns may occasionally be classified incorrectly.
-
----
-
-# Q2 - Human Parsing & Segmentation
-
-### Models used (parsing / background removal):
-
-- CatVTON AutoMasker (DensePose + SCHP)
-- rembg for garment background removal
-
-### How to run:
-
-```bash
-python Q2/q2.py
-```
-
-### Edge cases handled / failed:
-
-Handled:
-- Different clothing colors
-- Various poses
-- Different upper garment styles
-
-Limitations:
-- Heavy occlusions
-- Complex backgrounds
-- Loose accessories covering clothing
-
----
-
-# Q3 - End-to-End Try-On
-
-### Try-on model chosen and why:
-
-CatVTON was selected because it provides high-quality virtual try-on while preserving the person's identity and garment details. It integrates well with the generated masks and supports high-resolution image generation.
-
-### Hardware used (GPU, VRAM):
-
-- NVIDIA RTX 4000 SFF Ada
-- 20 GB VRAM
-- CUDA
-- Ubuntu 22.04
-
-### Constraints hit and workarounds:
-
-- Faced GPU out-of-memory errors due to multiple large models loading simultaneously.
-- Implemented lazy loading for MiniCPM and AutoMasker.
-- Reused the same MiniCPM model for both Q1 and Q4.
-- Moved MiniCPM back to CPU after inference to free GPU memory.
-- Executed OpenCLIP on CPU to reduce GPU memory usage.
-
-### How to run:
-
-```bash
-python Q3/q3.py
-```
-
-or
-
-```bash
-python Q5/app.py
-```
-
----
-
-# Q4 - Automated Quality Evaluation
-
-### Metrics implemented:
-
-- Garment Fidelity using OpenCLIP cosine similarity
-- Identity Preservation using Structural Similarity Index (SSIM)
-- Vision Language Model Judge using MiniCPM-V-2.6
-
-### VLM-as-judge rubric prompt:
-
-```text
-You are evaluating a virtual try-on result.
-
-Score the image on:
-1. Fit realism
-2. Garment fidelity
-3. Texture transfer
-4. Visual artifacts
-
-Return ONLY valid JSON in this format:
-
-{
-    "score": 8,
-    "reason": "Short explanation."
-}
-```
-
-### Results:
-
-Evaluation results are stored in:
-
-```
-Q4/evaluation_template_q4.csv
-```
-
----
-
-# Q5 - Web Demo
-
-### Framework:
-
-Gradio
-
-### How to launch:
-
-```bash
-python Q5/app.py
-```
-
-### Guardrails implemented:
-
-- Validates that both person and garment images are uploaded.
-- Checks whether CatVTON successfully generated an output image.
-- Displays meaningful error messages for invalid inputs.
-- Provides progress updates for every stage of the pipeline.
-
----
-
-# Honest failure log
-
-During development, several integration challenges were encountered:
-
-- Initial Gradio dependency compatibility issues.
-- Hugging Face authentication errors while downloading MiniCPM.
-- Python import path issues across different modules.
-- RGBA image compatibility issues during CatVTON inference.
-- GPU out-of-memory errors caused by loading multiple large models simultaneously.
-- Initially loaded separate MiniCPM models in Q1 and Q4, increasing GPU memory usage.
-- OpenCLIP initially occupied GPU memory unnecessarily.
-
-Solutions implemented:
-
-- Updated package versions for Gradio compatibility.
-- Fixed Hugging Face authentication.
-- Corrected project import paths.
-- Converted images to RGB before inference.
-- Implemented lazy loading for large models.
-- Reused a single MiniCPM model instance between Q1 and Q4.
-- Moved OpenCLIP execution to CPU.
-- Released GPU memory after inference by moving MiniCPM back to CPU.
-- Added progress logging to simplify debugging and improve user feedback during inference.
-
----
-
-## Project Structure
-
-```
-Q1/
-├── q1.py
-
-Q2/
-├── q2.py
-
-Q3/
-├── q3.py
-
-Q4/
-├── q4.py
-├── evaluation_template_q4.csv
-
-Q5/
-├── app.py
-├── utils.py
-```
-
----
-
-## Running the Complete Pipeline
-
-1. Activate the virtual environment.
-
-```bash
+python -m venv venv
 source venv/bin/activate
 ```
 
-2. Launch the web application.
+Install dependencies.
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+# Running the Application
+
+Launch the Gradio interface.
 
 ```bash
 python Q5/app.py
 ```
 
-3. Upload:
-- A person image
-- A garment image
+Open the displayed local URL in your browser.
 
-4. Click **Run Try-On**.
+---
 
-The application performs:
+# Q1 – Garment & Person Understanding
 
-- Q1: Attribute Extraction
-- Q2: Human Parsing & Garment Segmentation
-- Q3: Virtual Try-On Generation
-- Q4: Automatic Quality Evaluation
+## Model
 
-The final interface displays:
+**MiniCPM-V-2.6**
+
+### Why this model?
+
+MiniCPM-V-2.6 is an open-source Vision Language Model capable of extracting structured information from images while remaining lightweight enough to run on a single GPU. It provides reliable garment attribute extraction and basic person understanding required for the assignment.
+
+### Outputs
+
+- Garment type
+- Sleeve length
+- Neckline
+- Primary color
+- Pattern
+- Pose
+- Upper body visibility
+- Lower body visibility
+
+### License
+
+Apache 2.0
+
+---
+
+# Q2 – Human Parsing & Segmentation
+
+## Models Used
+
+- CatVTON AutoMasker
+- SCHP
+- DensePose
+- rembg
+
+### Tasks
+
+- Human parsing
+- Garment mask generation
+- Agnostic image creation
+- Garment background removal
+
+### Licenses
+
+- CatVTON – Research License
+- rembg – MIT License
+
+---
+
+# Q3 – Virtual Try-On
+
+## Model
+
+CatVTON
+
+### Pipeline
+
+1. Person image preprocessing
+2. Garment segmentation
+3. Mask generation
+4. CatVTON inference
+5. Generated try-on image
+
+---
+
+# Q4 – Evaluation
+
+Three evaluation metrics are computed.
+
+### Garment Fidelity
+
+CLIP similarity between the generated clothing and the input garment.
+
+### Identity Preservation
+
+CLIP similarity between the original person and generated person.
+
+### VLM Judge
+
+MiniCPM-V-2.6 evaluates:
+
+- garment correctness
+- fit
+- realism
+
+and returns
+
+- score (0–10)
+- reasoning
+
+---
+
+# Q5 – Gradio Application
+
+The Gradio application integrates all previous tasks into a single interface.
+
+Workflow:
+
+```
+Upload Person
+        │
+        ▼
+       Q1
+        │
+        ▼
+       Q2
+        │
+        ▼
+       Q3
+        │
+        ▼
+       Q4
+        │
+        ▼
+ Display Result
+```
+
+The interface displays:
 
 - Generated try-on image
-- Extracted garment attributes
-- Garment fidelity score
-- Identity preservation score
-- VLM evaluation score
-- Reason generated by the VLM
+- Garment attributes
+- Garment Fidelity Score
+- Identity Preservation Score
+- VLM Judge Score
+- Evaluation Reason
+
+---
+
+# Models Used
+
+| Task | Model |
+|------|-------|
+| Q1 | MiniCPM-V-2.6 |
+| Q2 | CatVTON AutoMasker |
+| Q2 | SCHP |
+| Q2 | DensePose |
+| Q2 | rembg |
+| Q3 | CatVTON |
+| Q4 | OpenCLIP |
+| Q4 | MiniCPM-V-2.6 |
+
+---
+
+# Known Limitations
+
+- Performance depends on image quality.
+- Front-facing standing poses produce the best results.
+- Complex poses and heavy occlusions may reduce try-on quality.
+- Garments with thin straps or unusual shapes may produce artifacts.
+- The current implementation does not explicitly reject non-person images before processing.
+
+---
+
+# Future Improvements
+
+- Automatic non-person image detection.
+- Better pose validation.
+- Multi-person image rejection.
+- Higher-resolution try-on generation.
+- Faster inference through optimized model loading.
+
+---
+
+# Dependencies
+
+Major libraries used:
+
+- PyTorch
+- Transformers
+- Diffusers
+- OpenCLIP
+- Hugging Face Hub
+- Gradio
+- Pillow
+- rembg
+- OpenCV
+- NumPy
+
+Install all dependencies with:
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+# Demo
+
+The demonstration video shows:
+
+- Successful virtual try-on
+- End-to-end execution
+- Generated result
+- Evaluation metrics
+- Gradio interface
+
+---
+
+# Acknowledgements
+
+- CatVTON
+- MiniCPM-V
+- Hugging Face
+- OpenCLIP
+- Gradio
