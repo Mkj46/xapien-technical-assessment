@@ -75,19 +75,30 @@ def vlm_judge(output_path):
     image = Image.open(output_path).convert("RGB")
 
     prompt = """
-You are evaluating a virtual try-on result.
+You are an expert evaluator for virtual try-on results.
 
-Score the image on:
+Evaluate the generated image based on:
+
 1. Fit realism
 2. Garment fidelity
 3. Texture transfer
 4. Visual artifacts
 
-Return ONLY valid JSON in this format:
+Give an INTEGER score from 0 to 10.
+
+Scoring guide:
+
+0-2 = Completely failed
+3-4 = Poor
+5-6 = Fair
+7-8 = Good
+9-10 = Excellent
+
+Return ONLY valid JSON.
 
 {
-    "score": 8,
-    "reason": "Short explanation."
+    "score": <integer from 0 to 10>,
+    "reason": "<one concise sentence explaining the score>"
 }
 """
 

@@ -71,7 +71,8 @@ print("✅ Model Loaded Successfully")
 # Dataset Paths
 # --------------------------------------------------
 
-BASE_DIR = Path("/home/tinkerspace/minicpm_clean/V5/sample_files")
+ROOT = Path(__file__).resolve().parent.parent
+BASE_DIR = ROOT / "sample_files"
 
 PERSON_DIR = BASE_DIR / "test_pairs/person"
 GARMENT_DIR = BASE_DIR / "test_pairs/garment"
@@ -92,25 +93,67 @@ EDGE_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 person_prompt = """
 You are a computer vision assistant.
 
-Analyze ONLY the person.
+First determine whether the image contains exactly one human.
 
 Return ONLY valid JSON.
 
 {
-    "pose_category":"",
-    "upper_body_visible":true,
-    "lower_body_visible":true
+    "person_detected": true,
+    "person_count": 1,
+    "multiple_people": false,
+    "pose_category": "",
+    "upper_body_visible": false,
+    "lower_body_visible": false,
+    "confidence": ""
 }
 
 Rules:
 
-pose_category must be exactly one of
+1. Count EVERY visible human in the image and return the exact count as person_count.
 
-front-facing
-side
-seated
+2. If person_count == 0:
+   - person_detected = false
+   - person_count = 0
+   - multiple_people = false
+   - pose_category = "unknown"
+   - upper_body_visible = false
+   - lower_body_visible = false
 
-Return ONLY JSON.
+3. If person_count > 1:
+   - person_detected = false
+   - person_count = <actual number of visible people>
+   - multiple_people = true
+   - pose_category = "unknown"
+   - upper_body_visible = false
+   - lower_body_visible = false
+   - Do NOT analyze the pose or body visibility of any individual person.
+   - Count every visible human before making this decision.
+
+4. Only if person_count == 1:
+   - person_detected = true
+   - multiple_people = false
+
+Determine the pose using these rules:
+
+- front-facing: the person's chest and face are primarily visible while standing.
+- side: the person's body is turned approximately 45–90 degrees relative to the camera.
+- seated: the person's hips are supported by a chair, bench, stool, sofa, or other object, regardless of body orientation.
+- back: the person's back faces the camera.
+
+The pose_category MUST be exactly one of:
+- front-facing
+- side
+- seated
+- back
+
+If the person is seated, always return "seated" even if the person is facing the camera.
+
+5. Determine body visibility only when person_count == 1:
+   - upper_body_visible = true if the head, shoulders, chest, or torso are visible.
+   - lower_body_visible = true if the waist, hips, thighs, knees, or legs are visible, even partially.
+   - Otherwise false.
+
+Return ONLY valid JSON.
 """
 
 garment_prompt = """

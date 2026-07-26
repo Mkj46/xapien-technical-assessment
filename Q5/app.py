@@ -22,7 +22,41 @@ def demo(person_image, garment_image):
     # Temporary placeholders
     print("Step 1: Running Q1...")
     result = analyze_uploaded_images(person_image, garment_image)
+
+    print("Person Attributes:")
+    print(result["person_attributes"])
+
     print("✓ Q1 completed")
+    person = result["person_attributes"]
+
+    print("Person Attributes:")
+    print(person)
+
+    person_count = person.get("person_count", 0)
+    pose = person.get("pose_category", "").lower()
+
+    # Reject: no person
+    if person_count == 0:
+        raise gr.Error(
+            "No person detected. Please upload an image containing exactly one person."
+        )
+
+    # Reject: multiple people
+    if person_count != 1 or pose == "group":
+        raise gr.Error(
+            "Multiple people detected. Please upload an image containing exactly one person."
+        )
+
+    # Warn: unsuitable pose
+    warning = ""
+    UNSUITABLE_POSES = {"side", "seated"}
+
+    if pose in UNSUITABLE_POSES:
+        warning = (
+            f"⚠️ Warning: The detected pose is '{pose}'. "
+            "Virtual try-on works best with a front-facing standing person. "
+            "The generated result may be inaccurate."
+        )
     preprocess_result = preprocess_uploaded_images(
         person_image,
         garment_image,
@@ -71,6 +105,7 @@ def demo(person_image, garment_image):
 
     return (
         generated_image,
+        warning,
         attributes,
         garment_score,
         identity_score,
@@ -94,6 +129,10 @@ with gr.Blocks(title="Mini Virtual Try-On") as demo_ui:
     run = gr.Button("Run Try-On")
 
     output = gr.Image(label="Try-On Result")
+    warning_box = gr.Textbox(
+        label="Warning",
+        interactive=False
+    )
 
     attributes = gr.Textbox(label="Garment Attributes")
 
@@ -110,6 +149,7 @@ with gr.Blocks(title="Mini Virtual Try-On") as demo_ui:
         inputs=[person, garment],
         outputs=[
             output,
+            warning_box,
             attributes,
             garment_score,
             identity_score,
